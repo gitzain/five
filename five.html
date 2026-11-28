@@ -552,7 +552,7 @@
 
       const shadowFactor = asrSchool === 'HANAFI' ? 2 : 1;
       const asrAngle = -toDeg(Math.atan(1 / (shadowFactor + Math.tan(toRad(Math.abs(lat - dec))))));
-      const asrHours = dhuhrHours + hourAngle(asrAngle);
+      const asrHours = dhuhrHours + hourAngle(-asrAngle);
 
       const maghribHours = sunsetHours + (2 / 60);
       let ishaHours;
