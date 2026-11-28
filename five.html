@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Five v1 — 5 Daily Prayers</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- PWA / offline shell (service worker registered from JS) -->
+  <meta name="theme-color" content="#18171C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+
+  <style>
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+    /* Fajr dawn scene — slow, calm motion */
+    @keyframes fajrGlow {
+      0%, 100% { opacity: 0.16; }
+      50% { opacity: 0.42; }
+    }
+    @keyframes fajrTwinkle {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 0.75; }
+    }
+    @keyframes fajrFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes fajrSway {
+      0%, 100% { transform: rotate(-1.2deg); }
+      50% { transform: rotate(1.2deg); }
+    }
+    .fajr-glow { animation: fajrGlow 8s ease-in-out infinite; }
+    .fajr-star { animation: fajrTwinkle 6s ease-in-out infinite; }
+    .fajr-star-2 { animation-delay: -2s; }
+    .fajr-star-3 { animation-delay: -4s; }
+    .fajr-tree { animation: fajrFloat 9s ease-in-out infinite; }
+    .fajr-canopy {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: fajrSway 11s ease-in-out infinite;
+    }
+    /* Elastic drag-to-peek on the prayer timeline */
+    @keyframes bandSpring {
+      0% { flex-grow: 1; }
+      70% { flex-grow: 3.7; }
+      100% { flex-grow: 3.4; }
+    }
+    .expanded-band {
+      animation: bandSpring 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #unified-prayer-list.drag-preview .expanded-band {
+      animation-duration: 180ms;
+    }
+    @keyframes elasticSnap {
+      0% { transform: scaleY(0.975); }
+      55% { transform: scaleY(1.012); }
+      100% { transform: scaleY(1); }
+    }
+    .elastic-snap {
+      animation: elasticSnap 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #unified-prayer-list {
+      touch-action: none;
+    }
+    /* Visible keyboard focus (Tailwind's preflight removes the default outline) */
+    :focus-visible {
+      outline: 2px solid #6366f1;
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    /* Short viewports: let the timeline scroll instead of clipping bands */
+    @media (max-height: 620px) {
+      #unified-prayer-list {
+        overflow-y: auto !important;
+        touch-action: pan-y;
+      }
+      #unified-prayer-list > div {
+        flex: 0 0 auto !important;
+        min-height: 76px !important;
+      }
+      #unified-prayer-list > div.expanded-band {
+        min-height: 260px !important;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#F6F5FA] text-slate-900   h-[100dvh] flex flex-col md:flex-row overflow-hidden transition-colors duration-200">
+
+  <!-- Desktop Left Navigation Sidebar -->
+  <aside class="hidden md:flex md:flex-col md:w-60 md:shrink-0 bg-[#18171C] text-white p-5 justify-between border-r border-white/10">
+    <div>
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 px-2 py-2 mb-8">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+          <i data-lucide="sun" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-none text-white">Five <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 ml-1">v1</span></h1>
+          <p class="text-[11px] font-medium text-indigo-300 mt-1">5 Daily Prayers</p>
+        </div>
+      </div>
+
+      <!-- Sidebar Navigation -->
+      <nav class="space-y-1.5" aria-label="Main Navigation">
+        <button onclick="switchTab('today')" data-nav="today" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-white/10 text-white">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span>Home</span>
+        </button>
+        <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-white transition-all">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Privacy + live local clock -->
+    <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-[11px] text-slate-400 flex items-center justify-between gap-2">
+      <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> Local only</span>
+      <span id="sidebar-clock" class="font-bold text-amber-300 tabular-nums">--:--</span>
+    </div>
+  </aside>
+
+  <!-- Main Viewport Area -->
+  <main id="main-container" class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+
+    <!-- ==================== TAB 1: HOME (5 CHRONOLOGICAL SKY BANDS) ==================== -->
+    <section id="tab-today" role="tabpanel" aria-label="Today" class="tab-panel relative flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC]  transition-colors duration-200">
+
+      <!-- 5 Chronological Full-Width Salah Bands (Active/Upcoming expands like Hero) -->
+      <div id="unified-prayer-list" aria-label="Today's prayer timeline" class="flex-1 flex flex-col w-full h-full overflow-hidden no-scrollbar transition-all duration-200">
+        <!-- Dynamically rendered by JS -->
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 3: SETTINGS ==================== -->
+    <section id="tab-settings" role="tabpanel" aria-label="Settings" class="tab-panel hidden flex-1 overflow-y-auto pb-24 md:pb-8 animate-fade-up">
+      <div class="max-w-2xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-indigo-600  mb-1">Preferences</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 ">Settings</h2>
+          <p class="text-xs sm:text-sm text-slate-500  mt-1">Configure your location, prayer calculation method, and notifications.</p>
+        </div>
+
+        <!-- Location Card -->
+        <div class="bg-white  rounded-3xl p-5 border border-purple-100/80  shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 ">Location</h3>
+              <p class="text-xs text-slate-500 ">Used for accurate astronomical prayer times</p>
+            </div>
+            <button onclick="useDeviceGPS()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm">
+              <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+              <span>Use GPS</span>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1.5">Select Preset City</label>
+            <select id="city-preset-select" onchange="selectPresetCity(this.value)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F6F5FA]  border border-slate-200  text-sm font-semibold">
+              <option value="luton">Luton, United Kingdom</option>
+              <option value="london">London, United Kingdom</option>
+              <option value="makkah">Makkah, Saudi Arabia</option>
+              <option value="madinah">Madinah, Saudi Arabia</option>
+              <option value="istanbul">Istanbul, Turkey</option>
+              <option value="cairo">Cairo, Egypt</option>
+              <option value="dubai">Dubai, UAE</option>
+              <option value="karachi">Karachi, Pakistan</option>
+              <option value="kualalumpur">Kuala Lumpur, Malaysia</option>
+              <option value="newyork">New York, USA</option>
+              <option value="sanfrancisco">San Francisco, USA</option>
+              <option value="toronto">Toronto, Canada</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-2xl bg-[#F6F5FA] ">
+              <span class="text-slate-400 block">Latitude</span>
+              <span id="settings-lat" class="font-bold text-slate-800 ">51.8787°</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-[#F6F5FA] ">
+              <span class="text-slate-400 block">Longitude</span>
+              <span id="settings-lng" class="font-bold text-slate-800 ">-0.4200°</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calculation Method & Asr School -->
+        <div class="bg-white  rounded-3xl p-5 border border-purple-100/80  shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-900 ">Prayer Time Calculation</h3>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1.5">Convention</label>
+            <select id="calc-method-select" onchange="updateCalcSettings()" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F6F5FA]  border border-slate-200  text-sm font-semibold">
+              <option value="MWL">Muslim World League (MWL)</option>
+              <option value="ISNA">Islamic Society of North America (ISNA)</option>
+              <option value="EGYPT">Egyptian General Authority of Survey</option>
+              <option value="MAKKAH">Umm al-Qura University, Makkah</option>
+              <option value="KARACHI">University of Islamic Sciences, Karachi</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1.5">Asr Juristic School</label>
+            <select id="asr-school-select" onchange="updateCalcSettings()" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F6F5FA]  border border-slate-200  text-sm font-semibold">
+              <option value="STANDARD">Standard (Shafi'i, Maliki, Hanbali)</option>
+              <option value="HANAFI">Hanafi (Later Asr shadow)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Audio & Appearance -->
+        <div class="bg-white  rounded-3xl p-5 border border-purple-100/80  shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-900 ">Sound</h3>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold text-slate-800 ">Prayer Notifications</p>
+                <p class="text-xs text-slate-500">Alert at each prayer time with a gentle chime</p>
+              </div>
+              <button onclick="toggleNotifications()" id="notification-toggle-btn" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-2 rounded-full bg-indigo-50  text-indigo-700  hover:bg-indigo-100 text-xs font-bold transition">
+                <i data-lucide="bell" class="w-4 h-4"></i>
+                <span id="notification-toggle-label">Enable</span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-700 ">Quiet hours</p>
+                <p class="text-[11px] text-slate-500">No alerts during these hours</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="quiet-start-select" onchange="updateQuietHours()" aria-label="Quiet hours start" class="px-2 py-1.5 rounded-xl bg-[#F6F5FA]  border border-slate-200  text-xs font-bold text-slate-700 "></select>
+                <span class="text-xs text-slate-400">to</span>
+                <select id="quiet-end-select" onchange="updateQuietHours()" aria-label="Quiet hours end" class="px-2 py-1.5 rounded-xl bg-[#F6F5FA]  border border-slate-200  text-xs font-bold text-slate-700 "></select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-xs text-slate-500">Want to hear the chime without waiting?</p>
+              <button onclick="playAdhanChime()" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full bg-slate-100  text-slate-700  text-xs font-bold transition">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                Preview chime
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3 space-y-1.5 text-xs text-slate-400">
+            <div class="flex items-center justify-between">
+              <span>About</span>
+              <span class="font-bold text-slate-600 ">Five v1 · Live build</span>
+            </div>
+            <p>Prayer times are calculated locally from your coordinates. Logs and settings stay in this browser — nothing is uploaded.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Tab Bar (Matching Screenshot Dark Nav) -->
+  <nav class="md:hidden shrink-0 bg-[#18171C] text-white border-t border-white/10 px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center justify-around z-30" aria-label="Mobile Navigation">
+    <button onclick="switchTab('today')" data-nav="today" class="nav-btn flex flex-col items-center justify-center gap-1 min-h-[44px] px-4 py-1 text-indigo-400 transition">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[11px] font-semibold">Home</span>
+    </button>
+    <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn flex flex-col items-center justify-center gap-1 min-h-[44px] px-4 py-1 text-slate-400 hover:text-white transition">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span class="text-[11px] font-medium">Settings</span>
+    </button>
+  </nav>
+
+  <script>
+    // ==================== APP STATE & PRESETS ====================
+    const PRESET_CITIES = {
+      luton: { name: 'Luton, UK', lat: 51.8787, lng: -0.4200, tz: 0 },
+      london: { name: 'London, UK', lat: 51.5074, lng: -0.1278, tz: 0 },
+      makkah: { name: 'Makkah, Saudi Arabia', lat: 21.4225, lng: 39.8262, tz: 3 },
+      madinah: { name: 'Madinah, Saudi Arabia', lat: 24.5247, lng: 39.5692, tz: 3 },
+      istanbul: { name: 'Istanbul, Turkey', lat: 41.0082, lng: 28.9784, tz: 3 },
+      cairo: { name: 'Cairo, Egypt', lat: 30.0444, lng: 31.2357, tz: 2 },
+      dubai: { name: 'Dubai, UAE', lat: 25.2048, lng: 55.2708, tz: 4 },
+      karachi: { name: 'Karachi, Pakistan', lat: 24.8607, lng: 67.0011, tz: 5 },
+      kualalumpur: { name: 'Kuala Lumpur, Malaysia', lat: 3.1390, lng: 101.6869, tz: 8 },
+      newyork: { name: 'New York, USA', lat: 40.7128, lng: -74.0060, tz: -5 },
+      sanfrancisco: { name: 'San Francisco, USA', lat: 37.7749, lng: -122.4194, tz: -8 },
+      toronto: { name: 'Toronto, Canada', lat: 43.6532, lng: -79.3832, tz: -5 }
+    };
+
+    const CALC_METHODS = {
+      MWL: { fajrAngle: 18, ishaAngle: 17 },
+      ISNA: { fajrAngle: 15, ishaAngle: 15 },
+      EGYPT: { fajrAngle: 19.5, ishaAngle: 17.5 },
+      MAKKAH: { fajrAngle: 18.5, ishaInterval: 90 },
+      KARACHI: { fajrAngle: 18, ishaAngle: 18 }
+    };
+
+    const FIVE_PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+    // Sky visual themes for each of the 5 obligatory prayers
+    const SALAH_THEMES = {
+      Fajr: {
+        bg: '#2A238E',
+        text: '#FFFFFF',
+        subtext: 'rgba(255,255,255,0.85)',
+        hill: '#19145C',
+        celestial: 'dawn-tree'
+      },
+      Dhuhr: {
+        bg: '#F8D4EC',
+        text: '#1C1B22',
+        subtext: 'rgba(28,27,34,0.75)',
+        hill: '#E38CC7',
+        celestial: 'high-sun'
+      },
+      Asr: {
+        bg: '#EE7136',
+        text: '#1C1B22',
+        subtext: 'rgba(28,27,34,0.82)',
+        hill: '#C65322',
+        celestial: 'afternoon-sun'
+      },
+      Maghrib: {
+        bg: '#9591F2',
+        text: '#1C1B22',
+        subtext: 'rgba(28,27,34,0.82)',
+        hill: '#7A74D8',
+        celestial: 'sunset-sun'
+      },
+      Isha: {
+        bg: '#121216',
+        text: '#FFFFFF',
+        subtext: 'rgba(255,255,255,0.8)',
+        hill: '#1F1F28',
+        celestial: 'night-moon'
+      }
+    };
+
+    const STORAGE_KEY = 'prayerly_state_v7';
+    const LEGACY_STORAGE_KEY = 'prayerly_state_v6';
+
+    const DEFAULT_STATE = {
+      cityKey: 'luton',
+      cityName: 'Luton, UK',
+      lat: 51.8787,
+      lng: -0.4200,
+      tzOffset: 0,
+      method: 'MWL',
+      asrSchool: 'STANDARD',
+      tracker: {},
+      notified: {},
+      notificationsEnabled: false,
+      quietStart: 23,
+      quietEnd: 5
+    };
+
+    let state = loadState();
+    let computedTimes = {};
+    let lastRenderedDateKey = null;
+    let lastHomeSignature = '';
+    let toneLoadPromise = null;
+    let dragPreviewPrayer = null;
+    let dragState = null;
+
+    // ==================== LIVE CLOCK ====================
+    function getNow() {
+      return new Date();
+    }
+
+    function updateSidebarClock(date = getNow()) {
+      const el = document.getElementById('sidebar-clock');
+      if (el) {
+        el.textContent = date.toLocaleTimeString('en-US', {
+          hour: '2-digit', minute: '2-digit', hour12: true
+        });
+      }
+    }
+
+    function normalizeTracker(tracker) {
+      const out = {};
+      Object.keys(tracker || {}).forEach((dateKey) => {
+        out[dateKey] = {};
+        const day = tracker[dateKey] || {};
+        Object.keys(day).forEach((prayer) => {
+          const entry = day[prayer];
+          if (entry && typeof entry === 'object') {
+            out[dateKey][prayer] = {
+              completedAt: entry.completedAt || null,
+              status: entry.status || (entry.completedAt ? 'ontime' : 'unknown')
+            };
+          } else if (entry) {
+            // v6 stored a plain 'ontime' string with no completion time.
+            out[dateKey][prayer] = { completedAt: null, status: 'unknown' };
+          }
+        });
+      });
+      return out;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const merged = { ...DEFAULT_STATE, ...parsed };
+          merged.tracker = normalizeTracker(parsed.tracker);
+          merged.notified = parsed.notified || {};
+          return merged;
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+      return { ...DEFAULT_STATE, tracker: {} };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    function getDateKey(date = getNow()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getPrayerWindowEnd(prayer, times = computedTimes) {
+      const idx = FIVE_PRAYERS.indexOf(prayer);
+      const nextPrayer = FIVE_PRAYERS[idx + 1];
+      if (nextPrayer && times[nextPrayer]) return times[nextPrayer];
+      return new Date((times.Fajr || getNow()).getTime() + 86400000);
+    }
+
+    function getEntryStatus(entry) {
+      if (!entry) return null;
+      return typeof entry === 'string' ? 'unknown' : (entry.status || 'unknown');
+    }
+
+    function refreshIcons() {
+      if (window.lucide) window.lucide.createIcons();
+      document.querySelectorAll('svg').forEach((svg) => {
+        if (!svg.hasAttribute('aria-label')) svg.setAttribute('aria-hidden', 'true');
+      });
+    }
+
+    // ==================== ASTRONOMICAL PRAYER TIMES ENGINE ====================
+    function toRad(d) { return (d * Math.PI) / 180; }
+    function toDeg(r) { return (r * 180) / Math.PI; }
+
+    function computePrayerTimes(date, lat, lng, tzOffset, methodKey, asrSchool) {
+      const method = CALC_METHODS[methodKey] || CALC_METHODS.MWL;
+      const year = date.getFullYear();
+      const month = date.getMonth() + 1;
+      const day = date.getDate();
+
+      let y = year, m = month;
+      if (m <= 2) { y -= 1; m += 12; }
+      const A = Math.floor(y / 100);
+      const B = 2 - A + Math.floor(A / 4);
+      const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + B - 1524.5;
+
+      const d = jd - 2451545.0;
+      const g = (357.529 + 0.98560028 * d) % 360;
+      const q = (280.459 + 0.98564736 * d) % 360;
+      const L = (q + 1.915 * Math.sin(toRad(g)) + 0.020 * Math.sin(toRad(2 * g))) % 360;
+      const e = 23.439 - 0.00000036 * d;
+
+      const sinDec = Math.sin(toRad(e)) * Math.sin(toRad(L));
+      const dec = toDeg(Math.asin(sinDec));
+
+      let ra = toDeg(Math.atan2(Math.cos(toRad(e)) * Math.sin(toRad(L)), Math.cos(toRad(L)))) / 15;
+      ra = (ra + 24) % 24;
+      const eqTime = (q / 15) - ra;
+
+      const dhuhrHours = 12 + tzOffset - (lng / 15) - eqTime;
+
+      function hourAngle(angleDeg) {
+        const cosH = (Math.sin(toRad(angleDeg)) - Math.sin(toRad(lat)) * Math.sin(toRad(dec))) /
+                     (Math.cos(toRad(lat)) * Math.cos(toRad(dec)));
+        if (cosH > 1) return 0;
+        if (cosH < -1) return 12;
+        return toDeg(Math.acos(cosH)) / 15;
+      }
+
+      const sunriseHours = dhuhrHours - hourAngle(-0.833);
+      const sunsetHours = dhuhrHours + hourAngle(-0.833);
+      const fajrHours = dhuhrHours - hourAngle(-method.fajrAngle);
+
+      const shadowFactor = asrSchool === 'HANAFI' ? 2 : 1;
+      const asrAngle = -toDeg(Math.atan(1 / (shadowFactor + Math.tan(toRad(Math.abs(lat - dec))))));
+      const asrHours = dhuhrHours + hourAngle(asrAngle);
+
+      const maghribHours = sunsetHours + (2 / 60);
+      let ishaHours;
+      if (method.ishaInterval) {
+        ishaHours = maghribHours + method.ishaInterval / 60;
+      } else {
+        ishaHours = dhuhrHours + hourAngle(-method.ishaAngle);
+      }
+
+      function hoursToDate(h) {
+        const normalized = ((h % 24) + 24) % 24;
+        const hrs = Math.floor(normalized);
+        const mins = Math.round((normalized - hrs) * 60);
+        const res = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hrs, mins, 0, 0);
+        return res;
+      }
+
+      return {
+        Fajr: hoursToDate(fajrHours),
+        Sunrise: hoursToDate(sunriseHours),
+        Dhuhr: hoursToDate(dhuhrHours),
+        Asr: hoursToDate(asrHours),
+        Maghrib: hoursToDate(maghribHours),
+        Isha: hoursToDate(ishaHours)
+      };
+    }
+
+    function formatTime12Lower(dateObj) {
+      if (!dateObj || isNaN(dateObj.getTime())) return '--:--';
+      let hrs = dateObj.getHours();
+      const mins = String(dateObj.getMinutes()).padStart(2, '0');
+      const ampm = hrs >= 12 ? 'pm' : 'am';
+      hrs = hrs % 12 || 12;
+      return `${String(hrs).padStart(2, '0')}:${mins}${ampm}`;
+    }
+
+    function formatDurationWords(ms) {
+      if (ms <= 0) return '0 mins left';
+      const totalMins = Math.ceil(ms / 60000);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      if (hrs > 0 && mins > 0) return `${hrs} hr${hrs > 1 ? 's' : ''} ${mins} min${mins > 1 ? 's' : ''} left`;
+      if (hrs > 0) return `${hrs} hr${hrs > 1 ? 's' : ''} left`;
+      return `${mins} min${mins > 1 ? 's' : ''} left`;
+    }
+
+    // ==================== PROCEDURAL ADHAN CHIME (LAZY LOADED) ====================
+    function loadTone() {
+      if (window.Tone) return Promise.resolve();
+      if (!toneLoadPromise) {
+        toneLoadPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js';
+          script.onload = () => resolve();
+          script.onerror = () => { toneLoadPromise = null; reject(new Error('Tone.js failed to load')); };
+          document.head.appendChild(script);
+        });
+      }
+      return toneLoadPromise;
+    }
+
+    async function playAdhanChime(options = {}) {
+      const quiet = !!options.quiet;
+      try {
+        await loadTone();
+        await window.Tone.start();
+        const synth = new window.Tone.PolySynth(window.Tone.Synth, {
+          oscillator: { type: 'sine' },
+          envelope: { attack: 0.15, decay: 0.4, sustain: 0.3, release: 1.4 }
+        }).toDestination();
+        const now = window.Tone.now();
+        synth.triggerAttackRelease('F4', '4n', now);
+        synth.triggerAttackRelease('A4', '4n', now + 0.35);
+        synth.triggerAttackRelease('C5', '2n', now + 0.7);
+        synth.triggerAttackRelease('A4', '4n', now + 1.25);
+        synth.triggerAttackRelease('F4', '2n', now + 1.6);
+        setTimeout(() => synth.dispose(), 5000);
+      } catch (e) {
+        // Audio may need another user gesture; stay silent.
+      }
+    }
+
+    // ==================== PRAYER NOTIFICATIONS ====================
+    function isQuietHour(date) {
+      const h = date.getHours();
+      const start = Number(state.quietStart ?? 23);
+      const end = Number(state.quietEnd ?? 5);
+      if (start === end) return false;
+      return start > end ? (h >= start || h < end) : (h >= start && h < end);
+    }
+
+    function updateNotificationUI() {
+      const btn = document.getElementById('notification-toggle-btn');
+      const label = document.getElementById('notification-toggle-label');
+      if (!btn || !label) return;
+      const supported = typeof Notification !== 'undefined';
+      const blocked = supported && Notification.permission === 'denied';
+      const enabled = !!state.notificationsEnabled && supported && Notification.permission === 'granted';
+      label.textContent = enabled ? 'On' : (blocked ? 'Blocked' : 'Enable');
+      btn.setAttribute('aria-pressed', String(enabled));
+      btn.classList.toggle('bg-emerald-100', enabled);
+      btn.classList.toggle('text-emerald-700', enabled);
+    }
+
+    async function toggleNotifications() {
+      if (typeof Notification === 'undefined' || Notification.permission === 'denied') return;
+      if (state.notificationsEnabled) {
+        state.notificationsEnabled = false;
+        saveState();
+        updateNotificationUI();
+        return;
+      }
+      const permission = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+      if (permission !== 'granted') return;
+      state.notificationsEnabled = true;
+      saveState();
+      updateNotificationUI();
+      // Unlock audio while we still have the user's gesture.
+      loadTone().then(() => window.Tone.start()).catch(() => {});
+      checkPrayerNotifications(true);
+    }
+
+    function updateQuietHours() {
+      const s = document.getElementById('quiet-start-select');
+      const e = document.getElementById('quiet-end-select');
+      if (s) state.quietStart = Number(s.value);
+      if (e) state.quietEnd = Number(e.value);
+      saveState();
+    }
+
+    function populateQuietHours() {
+      [['quiet-start-select', state.quietStart], ['quiet-end-select', state.quietEnd]].forEach(([id, selected]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = Array.from({ length: 24 }, (_, h) => {
+          const label = `${String(h).padStart(2, '0')}:00`;
+          return `<option value="${h}" ${h === Number(selected) ? 'selected' : ''}>${label}</option>`;
+        }).join('');
+      });
+    }
+
+    function checkPrayerNotifications(force = false) {
+      if (!state.notificationsEnabled || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      const now = getNow();
+      if (!force && now.getSeconds() % 10 !== 0) return;
+      const key = getDateKey(now);
+      if (!state.notified[key]) state.notified[key] = {};
+      Object.keys(state.notified).forEach((k) => { if (k < key) delete state.notified[k]; });
+
+      FIVE_PRAYERS.forEach((prayer) => {
+        const t = computedTimes[prayer];
+        if (!t) return;
+        const diff = now.getTime() - t.getTime();
+        if (diff < 0 || diff > 10 * 60 * 1000) return;
+        if (state.notified[key][prayer]) return;
+        state.notified[key][prayer] = true;
+        saveState();
+        if (isQuietHour(now)) return;
+        try {
+          const note = new Notification(`${prayer} time has begun`, {
+            body: `${prayer} began at ${formatTime12Lower(t)}. Now is a good time to pause and pray.`,
+            tag: `five-${prayer}-${key}`,
+            icon: 'icon.svg'
+          });
+          note.onclick = () => { window.focus(); switchTab('today'); note.close(); };
+        } catch (e) {
+          console.warn('Notification failed:', e);
+        }
+        playAdhanChime({ quiet: true });
+      });
+    }
+
+    // ==================== CELESTIAL SVG GRAPHICS ====================
+    function renderCelestialGraphic(type, hillColor, isHero = false) {
+      if (type === 'high-sun') {
+        return `
+          <div class="pointer-events-none select-none flex flex-col items-center justify-end w-full h-full">
+            <div class="${isHero ? 'w-28 h-28 sm:w-32 sm:h-32 mb-6' : 'w-11 h-11 -mb-1'} rounded-full bg-[#FBBF24] shadow-[0_0_50px_rgba(251,191,36,0.45)]"></div>
+            ${isHero ? `<div class="w-[72%] max-w-md h-8 rounded-t-[100%]" style="background:${hillColor};"></div>` : ''}
+          </div>
+        `;
+      }
+      if (type === 'afternoon-sun') {
+        return `
+          <div class="pointer-events-none select-none flex flex-col items-center justify-end w-full h-full">
+            <div class="${isHero ? 'w-28 h-28 sm:w-32 sm:h-32 -mb-5' : 'w-12 h-12 -mb-3'} rounded-full bg-[#FBBF24] shadow-[0_0_45px_rgba(251,191,36,0.35)]"></div>
+            ${isHero ? `<div class="w-[75%] max-w-md h-7 rounded-t-[100%] relative z-10" style="background:${hillColor};"></div>` : ''}
+          </div>
+        `;
+      }
+      if (type === 'sunset-sun') {
+        return `
+          <div class="pointer-events-none select-none flex flex-col items-center justify-end w-full h-full">
+            <div class="${isHero ? 'w-32 h-16 sm:w-36 sm:h-18 -mb-1' : 'w-20 h-9 -mb-1'} rounded-t-full bg-[#EE7136]"></div>
+            <div class="${isHero ? 'w-[75%] max-w-md h-6' : 'w-32 h-2.5'} rounded-t-[100%]" style="background:${hillColor};"></div>
+          </div>
+        `;
+      }
+      if (type === 'night-moon') {
+        return `
+          <div class="pointer-events-none select-none flex flex-col items-center justify-center w-full h-full relative">
+            <svg viewBox="0 0 64 64" class="${isHero ? 'w-20 h-20 sm:w-24 sm:h-24 mb-4' : 'w-8 h-8'} text-[#E2E8F0] drop-shadow-[0_0_24px_rgba(226,232,240,0.35)]" fill="currentColor">
+              <path d="M41.5 46.8C29.4 46.8 19.6 37 19.6 24.9c0-7.7 4-14.5 10-18.4C17.4 8.2 8 18.7 8 31.4 8 45.3 19.3 56.6 33.2 56.6c10.9 0 20.2-6.9 23.7-16.6-4.3 4.2-9.6 6.8-15.4 6.8z"/>
+            </svg>
+            ${isHero ? `<div class="absolute bottom-0 w-[75%] max-w-md h-6 rounded-t-[100%]" style="background:${hillColor};"></div>` : ''}
+          </div>
+        `;
+      }
+      // dawn-tree (Fajr)
+      return `
+        <div class="pointer-events-none select-none flex flex-col items-center justify-end w-full h-full relative">
+          <svg viewBox="0 0 180 70" class="${isHero ? 'w-56 sm:w-64' : 'w-36 h-12'} text-[#120E42]" style="${isHero ? 'height:auto;aspect-ratio:180/70;' : ''}" fill="currentColor">
+            <defs>
+              <radialGradient id="fajr-glow-${isHero ? 'hero' : 'mini'}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#C7D2FE" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#C7D2FE" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <ellipse class="fajr-glow" cx="90" cy="40" rx="68" ry="34" fill="url(#fajr-glow-${isHero ? 'hero' : 'mini'})" />
+            <g fill="#E0E7FF">
+              <circle class="fajr-star" cx="34" cy="16" r="1.3" />
+              <circle class="fajr-star fajr-star-2" cx="146" cy="12" r="1.1" />
+              <circle class="fajr-star fajr-star-3" cx="118" cy="7" r="0.9" />
+            </g>
+            <path d="M15 70 Q90 50 165 70 Z" fill="${hillColor}" />
+            <g class="fajr-tree">
+              <rect x="87" y="34" width="6" height="26" rx="2" />
+              <g class="fajr-canopy">
+                <path d="M88 42 L74 30 L77 28 L89 38 Z" />
+                <path d="M92 40 L106 28 L103 26 L91 36 Z" />
+                <circle cx="90" cy="22" r="14" />
+                <circle cx="75" cy="27" r="11" />
+                <circle cx="105" cy="27" r="11" />
+                <circle cx="66" cy="33" r="8" />
+                <circle cx="114" cy="33" r="8" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      `;
+    }
+
+    // ==================== HABIT LOGGING ====================
+    function getTodayStatus(prayer) {
+      const key = getDateKey();
+      return state.tracker[key]?.[prayer] || null;
+    }
+
+    function togglePrayerComplete(prayer, event) {
+      if (event) event.stopPropagation();
+      const key = getDateKey();
+      if (!state.tracker[key]) state.tracker[key] = {};
+
+      if (state.tracker[key][prayer]) {
+        delete state.tracker[key][prayer];
+      } else {
+        const completedAt = Date.now();
+        const isOnTime = completedAt <= getPrayerWindowEnd(prayer).getTime();
+        state.tracker[key][prayer] = {
+          completedAt,
+          status: isOnTime ? 'ontime' : 'late'
+        };
+      }
+      saveState();
+      renderHomeChronologicalBands();
+    }
+
+    // ==================== HOME SCREEN: 5 CHRONOLOGICAL BANDS ====================
+    function getActiveAndNext(now = getNow()) {
+      let currentActivePrayer = null;
+      let nextUpcomingPrayer = null;
+
+      for (let i = 0; i < FIVE_PRAYERS.length; i++) {
+        const p = FIVE_PRAYERS[i];
+        const start = computedTimes[p];
+        if (!start) continue;
+        const end = getPrayerWindowEnd(p);
+
+        if (now >= start && now < end) currentActivePrayer = p;
+        if (!nextUpcomingPrayer && start > now) nextUpcomingPrayer = p;
+      }
+      if (!currentActivePrayer && !nextUpcomingPrayer) nextUpcomingPrayer = 'Fajr';
+      return { currentActivePrayer, nextUpcomingPrayer };
+    }
+
+    function getCanonicalExpandedPrayer(now = getNow()) {
+      const { currentActivePrayer } = getActiveAndNext(now);
+      // The current prayer wins while its window is still open and it's unprayed.
+      if (currentActivePrayer && !getTodayStatus(currentActivePrayer)) return currentActivePrayer;
+      // Otherwise snap to the next upcoming prayer that hasn't been logged yet.
+      const nextUnprayed = FIVE_PRAYERS.find((p) => computedTimes[p] > now && !getTodayStatus(p));
+      if (nextUnprayed) return nextUnprayed;
+      // Everything left today is behind us — show the first remaining prayer, or Fajr.
+      return FIVE_PRAYERS.find((p) => !getTodayStatus(p)) || 'Fajr';
+    }
+
+    function getHomeSignature(now = getNow()) {
+      const { currentActivePrayer, nextUpcomingPrayer } = getActiveAndNext(now);
+      const checked = FIVE_PRAYERS.map((p) => (getTodayStatus(p) ? '1' : '0')).join('');
+      return `${getDateKey(now)}|${currentActivePrayer}|${nextUpcomingPrayer}|${checked}`;
+    }
+
+    function renderHomeChronologicalBands() {
+      const now = getNow();
+      const container = document.getElementById('unified-prayer-list');
+      if (!container) return;
+
+      const { currentActivePrayer, nextUpcomingPrayer } = getActiveAndNext(now);
+      const activeIsUnlogged = !!(currentActivePrayer && !getTodayStatus(currentActivePrayer));
+      const expandedPrayer = dragPreviewPrayer || getCanonicalExpandedPrayer(now);
+
+      container.innerHTML = FIVE_PRAYERS.map((prayer) => {
+        const theme = SALAH_THEMES[prayer] || SALAH_THEMES.Dhuhr;
+        const timeObj = computedTimes[prayer];
+        const timeStr = formatTime12Lower(timeObj);
+        const status = getTodayStatus(prayer);
+        const statusName = getEntryStatus(status);
+        const isChecked = !!status;
+        const isExpanded = prayer === expandedPrayer;
+        const isPassed = timeObj <= now;
+        const isMissed = isPassed && !isChecked && now >= getPrayerWindowEnd(prayer);
+
+        // Countdown target is stored on the element so the 1s tick only updates text.
+        let countdownTarget = null;
+        let countdownSuffix = '';
+        if (isExpanded) {
+          if (activeIsUnlogged && prayer === currentActivePrayer) {
+            countdownTarget = getPrayerWindowEnd(prayer).getTime();
+            countdownSuffix = ' to pray';
+          } else {
+            countdownTarget = timeObj.getTime();
+            if (countdownTarget <= now.getTime()) countdownTarget += 86400000;
+          }
+        }
+        const countdownLabel = countdownTarget
+          ? formatDurationWords(countdownTarget - now.getTime()) + countdownSuffix
+          : '';
+
+        if (isExpanded) {
+          const ctaLabel = isChecked
+            ? (statusName === 'late' ? 'Logged late · tap to undo' : 'Completed · tap to undo')
+            : (activeIsUnlogged && prayer === currentActivePrayer ? 'Time to pray · tap when done' : 'Mark complete');
+
+          return `
+            <div data-prayer="${prayer}" style="background-color: ${theme.bg}; color: ${theme.text};"
+                 class="relative expanded-band flex-[3.4] min-h-[240px] flex flex-col justify-between items-center px-5 pt-12 sm:pt-14 ${prayer === 'Fajr' ? 'pb-0' : 'pb-4'} overflow-hidden transition-all duration-300">
+
+              <!-- Centered Floating Prayer Pill & Countdown -->
+              <div class="relative z-10 flex flex-col items-center text-center mt-1">
+                <button onclick="togglePrayerComplete('${prayer}', event)"
+                        aria-label="${isChecked ? 'Undo completion of' : 'Mark complete:'} ${prayer}"
+                        class="inline-flex items-center gap-3 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-2xl bg-white text-[#1C1B22] shadow-lg hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer">
+                  <span class="w-7 h-7 rounded-full flex items-center justify-center transition ${isChecked ? 'bg-[#3AD29F] text-white' : 'border-2 border-[#179E73]/40 text-transparent'}">
+                    <svg viewBox="0 0 24 24" class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </span>
+                  <span class="text-left">
+                    <span class="block text-lg sm:text-xl font-extrabold tracking-tight leading-tight">${prayer} &nbsp;${timeStr}</span>
+                    <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60">${ctaLabel}</span>
+                  </span>
+                </button>
+
+                <p data-countdown-target="${countdownTarget}" data-countdown-suffix="${countdownSuffix}"
+                   class="mt-3.5 text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: ${theme.text};">
+                  ${countdownLabel}
+                </p>
+
+              </div>
+
+              <!-- Centered Celestial Artwork at Bottom of Expanded Band -->
+              <div class="relative z-0 w-full flex-1 flex items-end justify-center mt-2">
+                ${renderCelestialGraphic(theme.celestial, theme.hill, true)}
+              </div>
+            </div>
+          `;
+        }
+
+        // Collapsed Band (in strict chronological order)
+        let chipLabel = '';
+        let chipStyle = '';
+        if (isChecked) {
+          chipLabel = statusName === 'late' ? 'Late' : 'Done';
+          chipStyle = 'background:rgba(58,210,159,0.22);';
+        } else if (isMissed) {
+          chipLabel = 'Missed';
+          chipStyle = 'background:rgba(0,0,0,0.12);';
+        } else if (prayer === currentActivePrayer) {
+          chipLabel = 'Now';
+          chipStyle = 'background:rgba(99,102,241,0.25);';
+        } else if (prayer === nextUpcomingPrayer) {
+          chipLabel = 'Next';
+          chipStyle = 'background:rgba(255,255,255,0.22);';
+        }
+        const chipHtml = chipLabel
+          ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider" style="${chipStyle}color:${theme.text};">${chipLabel}</span>`
+          : '';
+
+        const checkButton = isPassed
+          ? `<button onclick="togglePrayerComplete('${prayer}', event)"
+                    aria-label="${isChecked ? 'Unmark' : 'Mark'} ${prayer} completed"
+                    class="w-11 h-11 sm:w-12 sm:h-8 rounded-full flex items-center justify-center transition cursor-pointer ${isChecked ? 'bg-[#3AD29F] shadow-sm' : 'bg-white/25 hover:bg-white/40'}"
+                    style="color:${isChecked ? '#fff' : theme.text};">
+               <svg viewBox="0 0 24 24" class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor">
+                 <polyline points="20 6 9 17 4 12"></polyline>
+               </svg>
+             </button>`
+          : '';
+
+        return `
+          <div data-prayer="${prayer}" style="background-color: ${theme.bg}; color: ${theme.text};"
+               class="relative flex-1 min-h-[60px] px-5 sm:px-8 flex items-center justify-between overflow-hidden transition-all duration-300">
+
+            <!-- Left: Prayer Name & Time -->
+            <div class="relative z-10 leading-tight">
+              <p class="text-[15px] font-bold tracking-tight" style="color: ${theme.text};">${prayer}</p>
+              <p class="text-[14px] font-semibold mt-0.5" style="color: ${theme.subtext};">${timeStr}</p>
+            </div>
+
+            <!-- Center: Celestial Silhouette -->
+            <div class="absolute inset-0 flex items-end justify-center pointer-events-none">
+              ${renderCelestialGraphic(theme.celestial, theme.hill, false)}
+            </div>
+
+            <!-- Right: State chip + check toggle (for passed prayers only) -->
+            <div class="relative z-10 flex items-center gap-2">
+              ${chipHtml}
+              ${checkButton}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lastHomeSignature = getHomeSignature(now);
+      refreshIcons();
+    }
+
+    // ==================== NAVIGATION & SETTINGS ====================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.add('hidden');
+      });
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isTarget = btn.getAttribute('data-nav') === tabId;
+        btn.setAttribute('aria-current', isTarget ? 'page' : 'false');
+        if (btn.closest('aside')) {
+          btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm transition-all ${
+            isTarget
+              ? 'bg-white/10 text-white font-semibold'
+              : 'text-slate-400 hover:bg-white/5 hover:text-white font-medium'
+          }`;
+        } else {
+          btn.className = `nav-btn flex flex-col items-center justify-center gap-1 min-h-[44px] px-4 py-1 transition ${
+            isTarget
+              ? 'text-indigo-400 font-semibold'
+              : 'text-slate-400 hover:text-white font-medium'
+          }`;
+        }
+      });
+
+      refreshIcons();
+    }
+
+    function selectPresetCity(key) {
+      const preset = PRESET_CITIES[key];
+      if (!preset) return;
+      state.cityKey = key;
+      state.cityName = preset.name;
+      state.lat = preset.lat;
+      state.lng = preset.lng;
+      state.tzOffset = preset.tz;
+      saveState();
+      recomputeAndRenderAll();
+    }
+
+    function useDeviceGPS() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.cityKey = 'custom';
+          state.lat = Number(pos.coords.latitude.toFixed(4));
+          state.lng = Number(pos.coords.longitude.toFixed(4));
+          state.tzOffset = -new Date().getTimezoneOffset() / 60;
+          state.cityName = `GPS (${state.lat.toFixed(2)}°, ${state.lng.toFixed(2)}°)`;
+          saveState();
+          recomputeAndRenderAll();
+        },
+        () => {}
+      );
+    }
+
+    function updateCalcSettings() {
+      const mEl = document.getElementById('calc-method-select');
+      const aEl = document.getElementById('asr-school-select');
+      if (mEl) state.method = mEl.value;
+      if (aEl) state.asrSchool = aEl.value;
+      saveState();
+      recomputeAndRenderAll();
+    }
+
+    function recomputeAndRenderAll() {
+      const now = getNow();
+      computedTimes = computePrayerTimes(now, state.lat, state.lng, state.tzOffset, state.method, state.asrSchool);
+
+      const latEl = document.getElementById('settings-lat');
+      const lngEl = document.getElementById('settings-lng');
+      if (latEl) latEl.textContent = `${state.lat.toFixed(4)}°`;
+      if (lngEl) lngEl.textContent = `${state.lng.toFixed(4)}°`;
+
+      renderHomeChronologicalBands();
+      updateNotificationUI();
+      refreshIcons();
+    }
+
+    // ==================== ELASTIC DRAG-TO-PEEK ====================
+    function setupPrayerDrag() {
+      const list = document.getElementById('unified-prayer-list');
+      if (!list) return;
+
+      list.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.target.closest('button')) return;
+        dragState = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, target: null };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragState || e.pointerId !== dragState.id) return;
+        const dx = e.clientX - dragState.x;
+        const dy = e.clientY - dragState.y;
+        if (!dragState.dragging && Math.hypot(dx, dy) < 8) return;
+        if (!dragState.dragging) {
+          dragState.dragging = true;
+          list.classList.add('drag-preview');
+        }
+        e.preventDefault();
+
+        // Open whichever band is under the thumb as it moves.
+        const under = document.elementFromPoint(e.clientX, e.clientY);
+        const band = under && under.closest('[data-prayer]');
+        if (band) {
+          const prayer = band.getAttribute('data-prayer');
+          if (prayer !== dragState.target) {
+            dragState.target = prayer;
+            dragPreviewPrayer = prayer;
+            renderHomeChronologicalBands();
+          }
+        }
+        // Rubber-band resistance while dragging.
+        const shift = Math.max(-12, Math.min(12, dy * 0.05));
+        list.style.transform = `translateY(${shift}px)`;
+      }, { passive: false });
+
+      function endDrag(e) {
+        if (!dragState || e.pointerId !== dragState.id) return;
+        const wasDragging = dragState.dragging;
+        dragState = null;
+        list.style.transform = '';
+        list.classList.remove('drag-preview');
+        if (!wasDragging) return;
+
+        // Snap back to the next unprayed salaah, or the current one with its countdown.
+        dragPreviewPrayer = null;
+        renderHomeChronologicalBands();
+        list.classList.remove('elastic-snap');
+        void list.offsetWidth;
+        list.classList.add('elastic-snap');
+      }
+
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+    }
+
+    // ==================== INITIALIZATION ====================
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      if (location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(location.hostname)) return;
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    function tick() {
+      const now = getNow();
+      updateSidebarClock(now);
+
+      // Text-only countdown updates: no DOM rebuild, so focus and animations survive.
+      document.querySelectorAll('[data-countdown-target]').forEach((el) => {
+        const target = Number(el.getAttribute('data-countdown-target'));
+        const suffix = el.getAttribute('data-countdown-suffix') || '';
+        if (Number.isFinite(target)) el.textContent = formatDurationWords(target - now.getTime()) + suffix;
+      });
+
+      const todayKey = getDateKey(now);
+      if (todayKey !== lastRenderedDateKey) {
+        lastRenderedDateKey = todayKey;
+        recomputeAndRenderAll();
+      } else if (getHomeSignature(now) !== lastHomeSignature) {
+        renderHomeChronologicalBands();
+      }
+      checkPrayerNotifications();
+    }
+
+    window.onload = function () {
+      const citySelect = document.getElementById('city-preset-select');
+      if (citySelect && PRESET_CITIES[state.cityKey]) citySelect.value = state.cityKey;
+
+      const methodSelect = document.getElementById('calc-method-select');
+      if (methodSelect) methodSelect.value = state.method;
+
+      const asrSelect = document.getElementById('asr-school-select');
+      if (asrSelect) asrSelect.value = state.asrSchool;
+
+      populateQuietHours();
+      updateNotificationUI();
+      switchTab('today');
+      recomputeAndRenderAll();
+      setupPrayerDrag();
+      lastRenderedDateKey = getDateKey();
+      lastHomeSignature = getHomeSignature();
+      updateSidebarClock();
+      setInterval(tick, 1000);
+      registerServiceWorker();
+    };
+  </script>
+</body>
+</html>
