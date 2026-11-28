@@ -1,0 +1,10 @@
+{
+  "name": "five",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A minimal, private, single-file prayer times app.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.js"
+  }
+}
