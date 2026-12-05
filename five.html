@@ -897,47 +897,7 @@
           ? formatDurationWords(countdownTarget - now.getTime()) + countdownSuffix
           : '';
 
-        if (isExpanded) {
-          const ctaLabel = isChecked
-            ? (statusName === 'late' ? 'Logged late · tap to undo' : 'Completed · tap to undo')
-            : (activeIsUnlogged && prayer === currentActivePrayer ? 'Time to pray · tap when done' : 'Mark complete');
-
-          return `
-            <div data-prayer="${prayer}" style="background-color: ${theme.bg}; color: ${theme.text};"
-                 class="relative expanded-band flex-[3.4] min-h-[240px] flex flex-col justify-between items-center px-5 pt-12 sm:pt-14 ${prayer === 'Fajr' ? 'pb-0' : 'pb-4'} overflow-hidden transition-all duration-300">
-
-              <!-- Centered Floating Prayer Pill & Countdown -->
-              <div class="relative z-10 flex flex-col items-center text-center mt-1">
-                <button onclick="togglePrayerComplete('${prayer}', event)"
-                        aria-label="${isChecked ? 'Undo completion of' : 'Mark complete:'} ${prayer}"
-                        class="inline-flex items-center gap-3 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-2xl bg-white text-[#1C1B22] shadow-lg hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer">
-                  <span class="w-7 h-7 rounded-full flex items-center justify-center transition ${isChecked ? 'bg-[#3AD29F] text-white' : 'border-2 border-[#179E73]/40 text-transparent'}">
-                    <svg viewBox="0 0 24 24" class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                  </span>
-                  <span class="text-left">
-                    <span class="block text-lg sm:text-xl font-extrabold tracking-tight leading-tight">${prayer} &nbsp;${timeStr}</span>
-                    <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60">${ctaLabel}</span>
-                  </span>
-                </button>
-
-                <p data-countdown-target="${countdownTarget}" data-countdown-suffix="${countdownSuffix}"
-                   class="mt-3.5 text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: ${theme.text};">
-                  ${countdownLabel}
-                </p>
-
-              </div>
-
-              <!-- Centered Celestial Artwork at Bottom of Expanded Band -->
-              <div class="relative z-0 w-full flex-1 flex items-end justify-center mt-2">
-                ${renderCelestialGraphic(theme.celestial, theme.hill, true)}
-              </div>
-            </div>
-          `;
-        }
-
-        // Collapsed Band (in strict chronological order)
+        // Status chip shared by the expanded and collapsed bands
         let chipLabel = '';
         let chipStyle = '';
         if (isChecked) {
@@ -956,6 +916,41 @@
         const chipHtml = chipLabel
           ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider" style="${chipStyle}color:${theme.text};">${chipLabel}</span>`
           : '';
+
+        if (isExpanded) {
+          const checkLabel = `${isChecked ? 'Undo completion of' : 'Mark'} ${prayer}${isChecked ? '' : ' completed'}`;
+          return `
+            <div data-prayer="${prayer}" style="background-color: ${theme.bg}; color: ${theme.text};"
+                 class="relative expanded-band flex-[3.4] min-h-[240px] flex flex-col justify-between px-5 sm:px-8 pt-8 sm:pt-10 pb-4 overflow-hidden transition-all duration-300">
+
+              <div class="relative z-10 flex items-start justify-between gap-3">
+                <div class="leading-tight min-w-0">
+                  <div class="flex items-center gap-2">
+                    <p class="text-xl sm:text-2xl font-extrabold tracking-tight" style="color: ${theme.text};">${prayer}</p>
+                    ${chipHtml}
+                  </div>
+                  <p class="text-[15px] font-semibold mt-1" style="color: ${theme.subtext};">${timeStr}</p>
+                  <p data-countdown-target="${countdownTarget}" data-countdown-suffix="${countdownSuffix}"
+                     class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight" style="color: ${theme.text};">${countdownLabel}</p>
+                </div>
+
+                <button onclick="togglePrayerComplete('${prayer}', event)"
+                        aria-label="${checkLabel}"
+                        class="w-11 h-8 sm:w-12 rounded-full flex items-center justify-center shrink-0 transition cursor-pointer ${isChecked ? 'bg-[#3AD29F] shadow-sm' : 'bg-white/25 hover:bg-white/40'}"
+                        style="color:${isChecked ? '#fff' : theme.text};">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="relative z-0 w-full flex-1 flex items-end justify-center mt-2">
+                ${renderCelestialGraphic(theme.celestial, theme.hill, true)}
+              </div>
+            </div>
+          `;
+        }
+
 
         const checkButton = isPassed
           ? `<button onclick="togglePrayerComplete('${prayer}', event)"
