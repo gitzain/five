@@ -735,25 +735,22 @@
     function renderCelestialGraphic(type, hillColor, isHero = false) {
       if (type === 'high-sun') {
         return `
-          <div class="pointer-events-none select-none flex flex-col items-center justify-end w-full h-full">
-            <div class="${isHero ? 'w-28 h-28 sm:w-32 sm:h-32 mb-6' : 'w-11 h-11 -mb-1'} rounded-full bg-[#FBBF24] shadow-[0_0_50px_rgba(251,191,36,0.45)]"></div>
-            ${isHero ? `<div class="w-[72%] max-w-md h-8 rounded-t-[100%]" style="background:${hillColor};"></div>` : ''}
+          <div class="pointer-events-none select-none flex flex-col items-center ${isHero ? 'justify-end' : 'justify-start'} w-full h-full">
+            <div class="${isHero ? 'w-[23%] max-w-[9rem] aspect-square mb-14' : 'w-11 h-11 mt-2'} rounded-full bg-[#FBBF24] shadow-[0_0_64px_rgba(251,191,36,0.62)]"></div>
           </div>
         `;
       }
       if (type === 'afternoon-sun') {
         return `
           <div class="pointer-events-none select-none flex flex-col items-center justify-end w-full h-full">
-            <div class="${isHero ? 'w-28 h-28 sm:w-32 sm:h-32 -mb-5' : 'w-12 h-12 -mb-3'} rounded-full bg-[#FBBF24] shadow-[0_0_45px_rgba(251,191,36,0.35)]"></div>
-            ${isHero ? `<div class="w-[75%] max-w-md h-7 rounded-t-[100%] relative z-10" style="background:${hillColor};"></div>` : ''}
+            <div class="${isHero ? 'w-[23%] max-w-[9rem] aspect-square mb-5' : 'w-11 h-11 mb-2'} rounded-full bg-[#FBBF24] shadow-[0_0_50px_rgba(251,191,36,0.35)]"></div>
           </div>
         `;
       }
       if (type === 'sunset-sun') {
         return `
           <div class="pointer-events-none select-none flex flex-col items-center justify-end w-full h-full">
-            <div class="${isHero ? 'w-32 h-16 sm:w-36 sm:h-18 -mb-1' : 'w-20 h-9 -mb-1'} rounded-t-full bg-[#EE7136]"></div>
-            <div class="${isHero ? 'w-[75%] max-w-md h-6' : 'w-32 h-2.5'} rounded-t-[100%]" style="background:${hillColor};"></div>
+            <div class="${isHero ? 'w-[23%] max-w-[9rem] aspect-square' : 'w-11 h-11'} translate-y-1/2 rounded-full bg-[#EE7136] shadow-[0_0_50px_rgba(238,113,54,0.45)]"></div>
           </div>
         `;
       }
