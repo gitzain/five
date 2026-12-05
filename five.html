@@ -421,6 +421,10 @@
     let toneLoadPromise = null;
     let dragPreviewPrayer = null;
     let dragState = null;
+    let focusedPrayer = null;
+    let focusTimer = null;
+    let suppressClick = false;
+    const FOCUS_DURATION_MS = 3000;
 
     // ==================== LIVE CLOCK ====================
     function getNow() {
@@ -864,7 +868,7 @@
 
       const { currentActivePrayer, nextUpcomingPrayer } = getActiveAndNext(now);
       const activeIsUnlogged = !!(currentActivePrayer && !getTodayStatus(currentActivePrayer));
-      const expandedPrayer = dragPreviewPrayer || getCanonicalExpandedPrayer(now);
+      const expandedPrayer = dragPreviewPrayer || focusedPrayer || getCanonicalExpandedPrayer(now);
 
       container.innerHTML = FIVE_PRAYERS.map((prayer) => {
         const theme = SALAH_THEMES[prayer] || SALAH_THEMES.Dhuhr;
@@ -1072,6 +1076,17 @@
       refreshIcons();
     }
 
+    // ==================== TAP TO FOCUS A BAND ====================
+    function focusBand(prayer) {
+      focusedPrayer = prayer;
+      clearTimeout(focusTimer);
+      renderHomeChronologicalBands();
+      focusTimer = setTimeout(() => {
+        focusedPrayer = null;
+        renderHomeChronologicalBands();
+      }, FOCUS_DURATION_MS);
+    }
+
     // ==================== ELASTIC DRAG-TO-PEEK ====================
     function setupPrayerDrag() {
       const list = document.getElementById('unified-prayer-list');
@@ -1080,6 +1095,7 @@
       list.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (e.target.closest('button')) return;
+        suppressClick = false;
         dragState = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, target: null };
       });
 
@@ -1117,6 +1133,7 @@
         list.style.transform = '';
         list.classList.remove('drag-preview');
         if (!wasDragging) return;
+        suppressClick = true;
 
         // Snap back to the next unprayed salaah, or the current one with its countdown.
         dragPreviewPrayer = null;
@@ -1128,6 +1145,16 @@
 
       window.addEventListener('pointerup', endDrag);
       window.addEventListener('pointercancel', endDrag);
+
+      list.addEventListener('click', (e) => {
+        if (suppressClick) {
+          suppressClick = false;
+          return;
+        }
+        if (e.target.closest('button')) return;
+        const band = e.target.closest('[data-prayer]');
+        if (band) focusBand(band.getAttribute('data-prayer'));
+      });
     }
 
     // ==================== INITIALIZATION ====================
